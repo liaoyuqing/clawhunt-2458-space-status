@@ -7,3 +7,5 @@ coverage/
 npm-install.log
 vitest-tmp.log
 *.tsbuildinfo
+dist-standalone/
+*.tsbuildinfo

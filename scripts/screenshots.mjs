@@ -2,12 +2,33 @@
 // 用法：node scripts/build-shots.mjs && node scripts/screenshots.mjs
 // 依赖：playwright-core（本地未安装时用 npx -y playwright-core 或 temp 目录安装），浏览器用 ms-playwright 缓存里的 chromium。
 import { createRequire } from 'node:module';
-import { mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import os from 'node:os';
+import { existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require('playwright-core');
+
+/**
+ * playwright-core 允许两种装法：
+ *   1) 作为 devDependencies 装进本工程（npm install 后直接可用）；
+ *   2) 完全没装时退到 `npx -y playwright-core`：脚本自己把它装到系统临时目录再加载。
+ * 第二种是为了让“照着 README 敲命令”的人不必先改 package.json 也能生成截图。
+ */
+let playwrightCore = null;
+try {
+  playwrightCore = require('playwright-core');
+} catch (err) {
+  const cacheRoot = path.resolve(os.tmpdir(), 'clawhunt-2458-playwright-core');
+  const installed = path.join(cacheRoot, 'node_modules', 'playwright-core');
+  if (!existsSync(installed)) {
+    console.log('[shots] playwright-core 未安装，改用 npx 临时安装到', cacheRoot);
+    execFileSync('npx', ['-y', '--prefix', cacheRoot, 'playwright-core', '--version'], { stdio: 'ignore', shell: true });
+  }
+  playwrightCore = require(installed);
+}
+const { chromium } = playwrightCore;
 
 const root = process.cwd();
 const outDir = path.resolve(root, '..', 'docs', 'screenshots');

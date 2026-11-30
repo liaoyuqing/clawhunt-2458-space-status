@@ -17,7 +17,7 @@
   - 在租、待起租、预留、空置、30 天内到期工位数。
 - **楼层平面**
   - 单元按 `planX / planY / planW / planH` 生成 `grid-column: start / span w`、`grid-row: start / span h`，网格尺寸由数据算出；
-  - 5 类主状态：已租 ■、待起租 ◐、预留 ◆、空置 ○、不可租 ▨，**每格都同时有颜色、图案符号和文字标签**；
+  - 工单要求的 4 种状态配色——已租 ■、空置 ○、预留 ◆、不可租 ▨——再按同一套规则补一档「待起租 ◐」（已签约尚未起租，用于角标），**共 5 类，每格都同时有颜色、图案符号和文字标签**；
   - 30 天内到期（租赁到期或预留到期）叠加斜纹；待起租再叠右上角标「起」；
   - 工位区单元显示各状态数量的迷你条形 + `■已租3 ◐待起租1 ◆预留2 ○空置4` 文字计数；
   - 图例固定在平面右上角，逐项列出 5 类状态、斜纹含义、待起租角标与迷你条形图例；
@@ -108,8 +108,4 @@ tests/                  33 个用例
 
 ## 截图依赖
 
-`scripts/screenshots.mjs` 依赖 `playwright-core`。若本机没有 Playwright 自带浏览器，可用环境变量 `PLAYWRIGHT_CHROME_PATH` 指向任意 Chromium / Chrome 可执行文件，例如：
-
-```bash
-PLAYWRIGHT_CHROME_PATH=<本机 Chromium 可执行文件路径> node scripts/screenshots.mjs
-```
+`scripts/screenshots.mjs` 依赖 `playwright-core`（已在 devDependencies）。脚本按以下顺序自动探测浏览器，无需手工配置：Playwright 缓存目录 `ms-playwright` 下最新的 `chromium-*`→ 本机 Chrome → 本机 Edge；若三者都不存在，执行 `npx playwright install chromium` 后重跑即可。也可用环境变量 `PLAYWRIGHT_CHROME_PATH` 指定任意 Chromium 可执行文件覆盖探测结果。仓库不包含任何浏览器二进制。

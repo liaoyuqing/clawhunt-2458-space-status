@@ -2,7 +2,7 @@
 // 用法：node scripts/build-shots.mjs && node scripts/screenshots.mjs
 // 依赖：playwright-core（本地未安装时用 npx -y playwright-core 或 temp 目录安装），浏览器用 ms-playwright 缓存里的 chromium。
 import { createRequire } from 'node:module';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
 
@@ -15,8 +15,36 @@ mkdirSync(outDir, { recursive: true });
 mkdirSync(path.resolve(root, '..', 'docs', 'checks'), { recursive: true });
 const indexUrl = pathToFileURL(path.resolve(root, 'dist-standalone', 'index.html')).href;
 
-// 优先用环境变量 PLAYWRIGHT_CHROME_PATH 指定的浏览器；否则用 playwright 默认安装的 chromium。
-const execPath = process.env.PLAYWRIGHT_CHROME_PATH;
+// 浏览器探测顺序：PLAYWRIGHT_CHROME_PATH（可选覆盖）→ playwright 自带 chromium → 本机 Chrome/Edge 常见安装位置。
+// 三者都没有时按 playwright 的报错提示补装；脚本不随仓库分发浏览器二进制。
+function findBrowser() {
+  if (process.env.PLAYWRIGHT_CHROME_PATH) return process.env.PLAYWRIGHT_CHROME_PATH;
+  const home = process.env.LOCALAPPDATA || path.join(process.env.USERPROFILE || '', 'AppData', 'Local');
+  const roots = [
+    path.join(home, 'ms-playwright'),
+    process.env.PLAYWRIGHT_BROWSERS_PATH || ''
+  ].filter(Boolean);
+  const cands = [];
+  for (const root of roots) {
+    let dirs = [];
+    try { dirs = readdirSync(root).filter((d) => d.startsWith('chromium-')); } catch { dirs = []; }
+    dirs.sort().reverse();
+    for (const d of dirs) {
+      cands.push(path.join(root, d, 'chrome-win64', 'chrome.exe'));
+      cands.push(path.join(root, d, 'chrome-win', 'chrome.exe'));
+      cands.push(path.join(root, d, 'chrome-linux', 'chrome'));
+    }
+  }
+  for (const p of [
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'
+  ]) cands.push(p);
+  return cands.find((p) => { try { return statSync(p).isFile(); } catch { return false; } }) || null;
+}
+
+const execPath = findBrowser();
 const browser = await chromium.launch({
   executablePath: execPath || undefined,
   args: ['--allow-file-access-from-files']

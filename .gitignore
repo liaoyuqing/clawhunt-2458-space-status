@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dist-standalone/
+coverage/
+*.local
+.vite/
+npm-install.log
+vitest-tmp.log
+*.tsbuildinfo
